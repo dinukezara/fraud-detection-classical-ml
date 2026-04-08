@@ -1,0 +1,29 @@
+{
+  "dataset": {
+    "csv_path": "creditcard.csv",
+    "n_rows": 56962,
+    "positive_rate_test": 0.0017204452090867595
+  },
+  "config": {
+    "smote_sampling_strategy": 1.0,
+    "svm_max_train_samples": 20000,
+    "rf_tuning_max_train_samples": 60000,
+    "corr_method": "spearman",
+    "corr_top_k": 15
+  },
+  "best_model": {
+    "name": "Random Forest (tuned)",
+    "threshold": 0.3,
+    "precision_fraud": 0.3120567375886525,
+    "recall_fraud": 0.8979591836734694,
+    "f1_fraud": 0.4631578947368421,
+    "roc_auc": 0.9837189412906412,
+    "average_precision": 0.7779018183085517,
+    "confusion_matrix": {
+      "tn": 56670,
+      "fp": 194,
+      "fn": 10,
+      "tp": 88
+    }
+  }
+}

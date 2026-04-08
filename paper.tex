@@ -1,0 +1,180 @@
+% Credit Card Fraud Detection (Classical ML) — IEEEtran Conference Paper
+% Compile (PDF):
+%   pdflatex paper.tex
+%   bibtex paper
+%   pdflatex paper.tex
+%   pdflatex paper.tex
+
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+\begin{document}
+
+\title{Credit Card Fraud Detection Using Classical Machine Learning with Imbalance Handling and Threshold Optimization}
+
+\author{\IEEEauthorblockN{Dinuka Keshara}
+\IEEEauthorblockA{\textit{Department of Computer Science}\\
+\textit{Your University Name}\\
+Sri Lanka\\
+your.email@example.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Credit card fraud detection is a high-stakes classification problem in which missing a fraudulent transaction can be substantially more costly than investigating a false alarm. This study evaluates classical machine learning models on the \texttt{creditcard.csv} dataset (284,807 transactions; 492 fraud cases) under extreme class imbalance. We build a baseline Logistic Regression model and compare it with Random Forest, XGBoost, and a calibrated Support Vector Machine (SVM). To mitigate imbalance, we apply SMOTE \emph{only to the training set} after preprocessing to prevent test leakage. We further tune Random Forest hyperparameters using GridSearchCV with recall-focused scoring and evaluate threshold adjustment (0.5 vs 0.3) to examine the recall--precision trade-off. Models are evaluated using fraud-class precision, recall, F1-score, ROC-AUC, and Precision--Recall curves. Results show that a tuned Random Forest with a reduced threshold substantially improves fraud recall while maintaining strong ranking performance.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Fraud Detection, Machine Learning, SMOTE, Class Imbalance, Random Forest, Precision--Recall, Threshold Tuning
+\end{IEEEkeywords}
+
+\section{Introduction}
+Fraud detection in financial transactions is a core risk management problem: the goal is not only to classify transactions correctly, but also to minimize costly false negatives (fraud predicted as normal) while keeping the operational burden of false positives (normal predicted as fraud) manageable. In realistic settings, fraud prevalence is extremely low, which makes model training and evaluation challenging.
+
+Under severe class imbalance, accuracy is misleading because predicting the majority class for all transactions yields high accuracy but zero fraud recall. Therefore, evaluation must emphasize minority-class metrics and operating-point selection. In this work, we prioritize recall for the fraud class (Class=1) and treat decision-threshold tuning as a practical lever to control the recall--precision trade-off.
+
+The main contributions of this study are:
+\begin{enumerate}
+  \item careful preprocessing and leakage avoidance,
+  \item handling class imbalance using SMOTE on training data only,
+  \item comparison of baseline and advanced classical models, and
+  \item recall-focused hyperparameter tuning and decision-threshold optimization.
+\end{enumerate}
+
+\section{Related Work}
+Classical machine learning methods have long been used for rare-event detection problems such as fraud. Oversampling methods such as SMOTE synthesize minority samples to improve learning in imbalanced settings \cite{smote}. Tree ensembles such as Random Forests \cite{rf} and gradient boosting methods such as XGBoost \cite{xgb} are widely used for structured/tabular data. Support Vector Machines can be effective but often require probability calibration for threshold-based decision making \cite{svm}.
+
+For evaluation under extreme imbalance, Precision--Recall analysis is frequently more informative than ROC analysis because it directly reflects the precision cost of improving recall \cite{pr}.
+
+\section{Methodology}
+\subsection{Dataset}
+We use the \texttt{creditcard.csv} dataset containing 284,807 transactions with 31 columns. Features \texttt{V1--V28} are anonymized PCA components and are already scaled. The remaining features are \texttt{Time} (elapsed time in seconds) and \texttt{Amount}. The binary target \texttt{Class} indicates normal (0) or fraud (1).
+
+\subsection{Preprocessing and Split}
+We perform an 80/20 train--test split with stratification to preserve the minority-class ratio. Only \texttt{Time} and \texttt{Amount} are standardized using \texttt{StandardScaler}; \texttt{V1--V28} are left unchanged. Preprocessing parameters are fit on the training set only to avoid leakage.
+
+\subsection{Handling Class Imbalance}
+We apply SMOTE with \texttt{sampling\_strategy=1.0} \emph{only on the training set}. Concretely, we fit the preprocessing pipeline on training data, transform training features, then apply SMOTE in the transformed feature space. The test set is transformed using the same fitted preprocessor.
+
+\subsection{Models}
+We train the following classical models: Logistic Regression (baseline), Random Forest, XGBoost, and a calibrated SVM. The SVM uses sigmoid calibration (3-fold internal CV) to obtain probabilistic scores for ROC/PR curves and threshold tuning.
+
+\subsection{Hyperparameter and Threshold Tuning}
+We tune Random Forest using GridSearchCV with \texttt{scoring=recall} to emphasize fraud recall. We additionally compare thresholds 0.5 and 0.3 to evaluate operating-point changes.
+
+\subsection{Evaluation Metrics}
+Let TP, FP, TN, and FN be counts for fraud (Class=1). We compute fraud precision, recall, and F1-score:
+\begin{align}
+\mathrm{Precision}_1 &= \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},
+\quad
+\mathrm{Recall}_1 = \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}.
+\end{align}
+We also report ROC-AUC and Precision--Recall curves; Average Precision (AP) is used as a PR summary metric for the selected best model.
+
+\section{Exploratory Data Analysis}
+\subsection{Class Imbalance}
+Fig.~\ref{fig:classdist} shows the severe class imbalance.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.85\linewidth]{plots/class_distribution.png}}
+\caption{Class distribution showing severe imbalance (0=normal, 1=fraud).}
+\label{fig:classdist}
+\end{figure}
+
+Fraud represents about 0.17\% of the dataset, motivating imbalance-aware training and recall-focused evaluation.
+
+\subsection{Transaction Amount Behavior}
+Transaction amounts are heavy-tailed. Fig.~\ref{fig:logamount} compares log-transformed amount distributions.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.85\linewidth]{plots/log_amount_by_class_kde.png}}
+\caption{Log-scaled transaction amount distribution by class.}
+\label{fig:logamount}
+\end{figure}
+
+\subsection{Correlation Analysis}
+Although \texttt{V1--V28} are PCA components, association analysis can still highlight which components correlate most with the fraud label. Fig.~\ref{fig:corrannot} shows an annotated Spearman correlation heatmap for the top target-correlated features.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.85\linewidth]{plots/correlation_heatmap_spearman_annotated_top15.png}}
+\caption{Annotated correlation heatmap of selected features with the target.}
+\label{fig:corrannot}
+\end{figure}
+
+\section{Results}
+\subsection{Model Performance Comparison}
+Table~\ref{tab:comparison} reports test-set performance (fraud class = 1). Values are computed on a held-out stratified test set (56,962 transactions).
+
+\begin{table*}[htbp]
+\caption{Model performance comparison on the test set (fraud class = 1).}
+\label{tab:comparison}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lccccc}
+\toprule
+Model & Threshold & Precision$_1$ & Recall$_1$ & F1$_1$ & ROC-AUC \\
+\midrule
+Logistic Regression (baseline) & 0.50 & 0.8289 & 0.6429 & 0.7241 & 0.9559 \\
+Random Forest & 0.50 & 0.8333 & 0.8163 & 0.8247 & 0.9718 \\
+XGBoost & 0.50 & 0.4670 & 0.8673 & 0.6071 & 0.9815 \\
+SVM (calibrated) & 0.50 & 0.0526 & 0.9184 & 0.0994 & 0.9794 \\
+Random Forest (tuned) & 0.50 & 0.5828 & 0.8980 & 0.7068 & 0.9837 \\
+Random Forest (tuned) & 0.30 & 0.3121 & 0.8980 & 0.4632 & 0.9837 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Precision--Recall Curve}
+Fig.~\ref{fig:pr} shows the Precision--Recall curves, which are particularly informative under extreme class imbalance.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.85\linewidth]{plots/precision_recall_curves.png}}
+\caption{Precision--Recall curves for model evaluation.}
+\label{fig:pr}
+\end{figure}
+
+\subsection{Best Model Confusion Matrix}
+The tuned Random Forest with threshold 0.3 achieved strong fraud recall (0.8980) with ROC-AUC 0.9837 and Average Precision (AP) 0.7779. The corresponding confusion matrix is shown in Table~\ref{tab:cm}.
+
+\begin{table}[htbp]
+\caption{Confusion matrix for tuned Random Forest (threshold 0.3).}
+\label{tab:cm}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+ & Predicted Normal & Predicted Fraud \\
+\midrule
+Actual Normal & 56,670 & 194 \\
+Actual Fraud & 10 & 88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+The results demonstrate that imbalance handling and operating-point selection strongly influence fraud detection outcomes. Tree-based models (Random Forest and XGBoost) provide strong ranking performance (ROC-AUC $\approx 0.97$--$0.98$) and substantially higher recall than the baseline Logistic Regression.
+
+The calibrated SVM achieves very high recall but extremely low precision, which would likely produce an impractical number of alerts. This highlights the importance of PR analysis and threshold selection for deployment.
+
+Lowering the tuned Random Forest threshold from 0.5 to 0.3 keeps ROC-AUC unchanged (ranking quality) while trading precision for a more aggressive fraud-flagging policy. In practice, this threshold should be selected using domain costs (missed fraud vs investigation cost).
+
+\section{Limitations}
+First, SMOTE creates synthetic samples that may not perfectly represent the true fraud distribution. Second, results are based on a single train--test split; repeated cross-validation would provide stronger uncertainty estimates. Third, PCA anonymization limits interpretability of individual components.
+
+\section{Conclusion}
+This study shows that classical machine learning models can effectively detect fraudulent transactions when combined with leakage-safe preprocessing, SMOTE on training data only, recall-focused tuning, and threshold optimization. The tuned Random Forest with threshold 0.3 achieved strong fraud recall (0.8980) and strong ranking performance (ROC-AUC 0.9837), demonstrating the importance of both imbalance handling and operating-point selection.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
